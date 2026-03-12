@@ -1,187 +1,181 @@
 /**
  * Pomodoro Timer
  * A clean, minimal pomodoro timer with circular progress ring,
- * sound notifications, and session tracking.
+ * session tracking, and sound notifications.
  */
 
 (() => {
   'use strict';
 
-  // === Configuration ===
-  const WORK_MINUTES = 25;
-  const BREAK_MINUTES = 5;
-  const CIRCUMFERENCE = 2 * Math.PI * 120; // r=120 from SVG
-
   // === DOM Elements ===
-  const $minutes = document.getElementById('minutes');
-  const $seconds = document.getElementById('seconds');
-  const $btnStart = document.getElementById('btn-start');
-  const $btnReset = document.getElementById('btn-reset');
-  const $btnSkip = document.getElementById('btn-skip');
-  const $ring = document.querySelector('.progress-ring__circle');
-  const $sessionDots = document.getElementById('session-dots');
-  const $sessionCount = document.getElementById('session-count');
-  const $modeTabs = document.querySelectorAll('.mode-tab');
-  const $iconPlay = $btnStart.querySelector('.icon-play');
-  const $iconPause = $btnStart.querySelector('.icon-pause');
+  const minutesEl = document.getElementById('minutes');
+  const secondsEl = document.getElementById('seconds');
+  const sessionLabel = document.getElementById('sessionLabel');
+  const startBtn = document.getElementById('startBtn');
+  const pauseBtn = document.getElementById('pauseBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const pomodoroCountEl = document.getElementById('pomodoroCount');
+  const totalMinutesEl = document.getElementById('totalMinutes');
+  const progressCircle = document.querySelector('.progress-ring__circle');
+  const timerWrapper = document.querySelector('.timer-wrapper');
+  const workInput = document.getElementById('workDuration');
+  const breakInput = document.getElementById('breakDuration');
+
+  // === Constants ===
+  const CIRCUMFERENCE = 2 * Math.PI * 120; // r=120
+  progressCircle.style.strokeDasharray = CIRCUMFERENCE;
 
   // === State ===
-  let mode = 'work';           // 'work' | 'break'
-  let totalSeconds = WORK_MINUTES * 60;
-  let remainingSeconds = totalSeconds;
-  let running = false;
+  let workDuration = 25 * 60;   // seconds
+  let breakDuration = 5 * 60;
+  let timeRemaining = workDuration;
+  let totalDuration = workDuration;
+  let isRunning = false;
+  let isBreak = false;
   let intervalId = null;
-  let completedSessions = 0;
+  let pomodoroCount = 0;
+  let totalFocusSeconds = 0;
 
-  // === Sound Generation ===
-  // Creates a pleasant chime using the Web Audio API
+  // === Audio ===
+  // Generate a pleasant notification sound using Web Audio API
   function playNotification() {
     try {
       const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const notes = [523.25, 659.25, 783.99]; // C5, E5, G5
 
-      // Play three ascending tones for a pleasant chime
-      [0, 0.15, 0.3].forEach((delay, i) => {
+      notes.forEach((freq, i) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.connect(gain);
         gain.connect(ctx.destination);
-
         osc.type = 'sine';
-        osc.frequency.value = [523.25, 659.25, 783.99][i]; // C5, E5, G5
-        gain.gain.setValueAtTime(0.3, ctx.currentTime + delay);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + 0.5);
-
-        osc.start(ctx.currentTime + delay);
-        osc.stop(ctx.currentTime + delay + 0.5);
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.3, ctx.currentTime + i * 0.15);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + i * 0.15 + 0.4);
+        osc.start(ctx.currentTime + i * 0.15);
+        osc.stop(ctx.currentTime + i * 0.15 + 0.4);
       });
     } catch (e) {
-      // Audio not supported — fail silently
+      // Audio not supported — silent fallback
     }
   }
 
-  // === Display Helpers ===
+  // === Display ===
   function updateDisplay() {
-    const mins = Math.floor(remainingSeconds / 60);
-    const secs = remainingSeconds % 60;
-    $minutes.textContent = String(mins).padStart(2, '0');
-    $seconds.textContent = String(secs).padStart(2, '0');
-
-    // Update page title
-    document.title = `${$minutes.textContent}:${$seconds.textContent} — Pomodoro`;
+    const mins = Math.floor(timeRemaining / 60);
+    const secs = timeRemaining % 60;
+    minutesEl.textContent = String(mins).padStart(2, '0');
+    secondsEl.textContent = String(secs).padStart(2, '0');
 
     // Update progress ring
-    const progress = 1 - (remainingSeconds / totalSeconds);
-    $ring.style.strokeDasharray = CIRCUMFERENCE;
-    $ring.style.strokeDashoffset = CIRCUMFERENCE * (1 - progress);
-  }
+    const progress = 1 - (timeRemaining / totalDuration);
+    const offset = CIRCUMFERENCE * (1 - progress);
+    progressCircle.style.strokeDashoffset = offset;
 
-  function updatePlayPauseIcon() {
-    $iconPlay.classList.toggle('hidden', running);
-    $iconPause.classList.toggle('hidden', !running);
-  }
-
-  function renderSessionDots() {
-    // Show up to 8 dots for visual tracking, more shows as count
-    const dotCount = Math.min(completedSessions, 8);
-    $sessionDots.innerHTML = Array.from({ length: Math.max(dotCount, 4) }, (_, i) =>
-      `<div class="session-dot ${i < completedSessions ? 'filled' : ''}"></div>`
-    ).join('');
-    $sessionCount.textContent = completedSessions;
-  }
-
-  // === Mode Switching ===
-  function setMode(newMode, autoStart = false) {
-    mode = newMode;
-    totalSeconds = (mode === 'work' ? WORK_MINUTES : BREAK_MINUTES) * 60;
-    remainingSeconds = totalSeconds;
-    running = false;
-    clearInterval(intervalId);
-
-    // Update UI
-    document.body.classList.toggle('break-mode', mode === 'break');
-    $modeTabs.forEach(tab => tab.classList.toggle('active', tab.dataset.mode === mode));
-    updatePlayPauseIcon();
-    updateDisplay();
-
-    if (autoStart) start();
+    // Update page title
+    document.title = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')} — ${isBreak ? 'Break' : 'Focus'}`;
   }
 
   // === Timer Logic ===
   function tick() {
-    remainingSeconds--;
-    if (remainingSeconds <= 0) {
+    if (timeRemaining <= 0) {
       clearInterval(intervalId);
-      running = false;
-      updatePlayPauseIcon();
+      intervalId = null;
+      isRunning = false;
       playNotification();
 
-      if (mode === 'work') {
-        completedSessions++;
-        renderSessionDots();
-        // Auto-switch to break
-        setMode('break', true);
+      if (!isBreak) {
+        // Work session complete
+        pomodoroCount++;
+        totalFocusSeconds += workDuration;
+        pomodoroCountEl.textContent = pomodoroCount;
+        totalMinutesEl.textContent = Math.round(totalFocusSeconds / 60);
+        switchToBreak();
       } else {
-        // Auto-switch back to work
-        setMode('work', false);
+        // Break complete — back to work
+        switchToWork();
       }
       return;
     }
+    timeRemaining--;
+    if (!isBreak) totalFocusSeconds++;
     updateDisplay();
+  }
+
+  function switchToBreak() {
+    isBreak = true;
+    timeRemaining = breakDuration;
+    totalDuration = breakDuration;
+    sessionLabel.textContent = 'Break';
+    timerWrapper.classList.add('on-break');
+    updateDisplay();
+    // Auto-start break
+    start();
+  }
+
+  function switchToWork() {
+    isBreak = false;
+    timeRemaining = workDuration;
+    totalDuration = workDuration;
+    sessionLabel.textContent = 'Work';
+    timerWrapper.classList.remove('on-break');
+    updateDisplay();
+    updateButtons();
   }
 
   function start() {
-    running = true;
-    updatePlayPauseIcon();
+    if (isRunning) return;
+    isRunning = true;
     intervalId = setInterval(tick, 1000);
+    updateButtons();
   }
 
   function pause() {
-    running = false;
+    if (!isRunning) return;
+    isRunning = false;
     clearInterval(intervalId);
-    updatePlayPauseIcon();
+    intervalId = null;
+    updateButtons();
+  }
+
+  function reset() {
+    pause();
+    isBreak = false;
+    workDuration = parseInt(workInput.value, 10) * 60 || 25 * 60;
+    breakDuration = parseInt(breakInput.value, 10) * 60 || 5 * 60;
+    timeRemaining = workDuration;
+    totalDuration = workDuration;
+    sessionLabel.textContent = 'Work';
+    timerWrapper.classList.remove('on-break');
+    updateDisplay();
+    updateButtons();
+  }
+
+  function updateButtons() {
+    startBtn.disabled = isRunning;
+    pauseBtn.disabled = !isRunning;
   }
 
   // === Event Listeners ===
-  $btnStart.addEventListener('click', () => {
-    running ? pause() : start();
-  });
+  startBtn.addEventListener('click', start);
+  pauseBtn.addEventListener('click', pause);
+  resetBtn.addEventListener('click', reset);
 
-  $btnReset.addEventListener('click', () => {
-    pause();
-    remainingSeconds = totalSeconds;
-    updateDisplay();
-  });
-
-  $btnSkip.addEventListener('click', () => {
-    pause();
-    if (mode === 'work') {
-      // Skipping work counts as a completed session
-      completedSessions++;
-      renderSessionDots();
-      setMode('break', true);
-    } else {
-      setMode('work', false);
+  // Update durations when settings change (only while paused/reset)
+  workInput.addEventListener('change', () => {
+    if (!isRunning && !isBreak) {
+      workDuration = parseInt(workInput.value, 10) * 60 || 25 * 60;
+      timeRemaining = workDuration;
+      totalDuration = workDuration;
+      updateDisplay();
     }
   });
 
-  $modeTabs.forEach(tab => {
-    tab.addEventListener('click', () => {
-      if (tab.dataset.mode !== mode) {
-        pause();
-        setMode(tab.dataset.mode);
-      }
-    });
-  });
-
-  // === Keyboard Shortcuts ===
-  document.addEventListener('keydown', (e) => {
-    if (e.code === 'Space') { e.preventDefault(); running ? pause() : start(); }
-    if (e.code === 'KeyR') { $btnReset.click(); }
-    if (e.code === 'KeyS') { $btnSkip.click(); }
+  breakInput.addEventListener('change', () => {
+    breakDuration = parseInt(breakInput.value, 10) * 60 || 5 * 60;
   });
 
   // === Init ===
-  renderSessionDots();
   updateDisplay();
-
+  updateButtons();
 })();

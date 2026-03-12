@@ -1,33 +1,39 @@
 # 🍅 Pomodoro Timer
 
-A clean, minimal Pomodoro timer web app with a circular progress ring, sound notifications, and session tracking.
+A clean, minimal pomodoro timer web app with a circular progress ring, session tracking, and sound notifications.
 
 ## Features
 
-- **25-minute work sessions** with **5-minute breaks**
-- **Circular progress ring** that fills as the timer counts down
-- **Start / Pause / Reset / Skip** controls
-- **Session counter** with visual dot indicators
-- **Pleasant chime notification** when a timer completes (Web Audio API)
-- **Auto-transitions** — work → break → work, seamlessly
-- **Keyboard shortcuts** — Space (play/pause), R (reset), S (skip)
-- **Responsive** dark theme — looks great on any screen size
-- **Zero dependencies** — pure HTML, CSS, and vanilla JavaScript
+- **25-minute work sessions** with 5-minute breaks (configurable)
+- **Circular progress ring** with smooth animation and color-coded states (red for work, green for break)
+- **Start / Pause / Reset** controls
+- **Session counter** — tracks completed pomodoros and total focus minutes
+- **Sound notification** — pleasant chime when a session ends (Web Audio API, no external files)
+- **Auto-start breaks** — break timer begins automatically after a work session
+- **Settings panel** — adjust work and break durations
+- **Responsive design** — works on desktop and mobile
+- **Dark theme** — easy on the eyes during long focus sessions
+- **Tab title updates** — see remaining time in your browser tab
 
 ## Usage
 
-Open `index.html` in any modern browser. No build step or server needed.
+Open `index.html` in any modern browser. No build tools or dependencies required.
 
-Or visit the live version: [GitHub Pages link]
+1. Click **Start** to begin a 25-minute focus session
+2. The progress ring fills as time passes
+3. When the timer ends, you'll hear a notification chime
+4. A 5-minute break starts automatically
+5. After the break, click Start again for another session
 
-## Keyboard Shortcuts
+## Tech Stack
 
-| Key | Action |
-|-----|--------|
-| `Space` | Start / Pause |
-| `R` | Reset timer |
-| `S` | Skip to next mode |
+- HTML5, CSS3, Vanilla JavaScript
+- No frameworks, no dependencies, no build step
+
+## Customization
+
+Click **Settings** below the stats to adjust work and break durations.
 
 ---
 
-*Built by [Project Foundry](https://github.com/WARLAB01)*
+*Built by [Project Foundry](https://github.com/WARLAB01) ⚡*
