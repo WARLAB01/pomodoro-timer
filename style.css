@@ -1,0 +1,220 @@
+/* === Reset & Base === */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg: #1a1a2e;
+  --surface: #16213e;
+  --primary: #e94560;
+  --primary-glow: rgba(233, 69, 96, 0.3);
+  --break: #0f9b58;
+  --break-glow: rgba(15, 155, 88, 0.3);
+  --text: #eee;
+  --text-muted: #8892a4;
+  --ring-bg: rgba(255,255,255,0.08);
+  --radius: 16px;
+  --transition: 0.3s ease;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* === App Container === */
+.app {
+  text-align: center;
+  padding: 2rem;
+  width: 100%;
+  max-width: 400px;
+}
+
+.logo {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  margin-bottom: 1.5rem;
+  color: var(--text);
+}
+
+/* === Mode Tabs === */
+.mode-tabs {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+  margin-bottom: 2rem;
+}
+
+.mode-tab {
+  background: var(--surface);
+  border: none;
+  color: var(--text-muted);
+  padding: 0.5rem 1.5rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.mode-tab.active {
+  background: var(--primary);
+  color: #fff;
+}
+
+.mode-tab:hover:not(.active) {
+  background: rgba(255,255,255,0.08);
+  color: var(--text);
+}
+
+/* === Timer === */
+.timer-container {
+  position: relative;
+  width: 260px;
+  height: 260px;
+  margin: 0 auto 2rem;
+}
+
+.progress-ring {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.progress-ring__bg {
+  fill: none;
+  stroke: var(--ring-bg);
+  stroke-width: 8;
+}
+
+.progress-ring__circle {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-dasharray: 753.98;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 1s linear, stroke var(--transition);
+  filter: drop-shadow(0 0 8px var(--primary-glow));
+}
+
+.timer-display {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 4rem;
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.05em;
+}
+
+.colon { opacity: 0.6; }
+
+/* === Controls === */
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+  margin-bottom: 2rem;
+}
+
+.btn {
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  transition: all var(--transition);
+}
+
+.btn-primary {
+  width: 64px;
+  height: 64px;
+  background: var(--primary);
+  color: #fff;
+  box-shadow: 0 4px 24px var(--primary-glow);
+}
+
+.btn-primary:hover {
+  transform: scale(1.08);
+  box-shadow: 0 6px 32px var(--primary-glow);
+}
+
+.btn-secondary {
+  width: 48px;
+  height: 48px;
+  background: var(--surface);
+  color: var(--text-muted);
+}
+
+.btn-secondary:hover {
+  background: rgba(255,255,255,0.12);
+  color: var(--text);
+}
+
+.hidden { display: none; }
+
+/* === Session Counter === */
+.session-counter {
+  opacity: 0.8;
+}
+
+.session-dots {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+  flex-wrap: wrap;
+  max-width: 280px;
+  margin-inline: auto;
+}
+
+.session-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--primary);
+  opacity: 0.25;
+  transition: all var(--transition);
+}
+
+.session-dot.filled {
+  opacity: 1;
+  box-shadow: 0 0 8px var(--primary-glow);
+}
+
+.session-text {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-top: 0.25rem;
+}
+
+/* === Break Mode Overrides === */
+body.break-mode .progress-ring__circle {
+  stroke: var(--break);
+  filter: drop-shadow(0 0 8px var(--break-glow));
+}
+body.break-mode .btn-primary {
+  background: var(--break);
+  box-shadow: 0 4px 24px var(--break-glow);
+}
+body.break-mode .btn-primary:hover {
+  box-shadow: 0 6px 32px var(--break-glow);
+}
+body.break-mode .mode-tab.active {
+  background: var(--break);
+}
+
+/* === Responsive === */
+@media (max-width: 400px) {
+  .timer-display { font-size: 3rem; }
+  .timer-container { width: 220px; height: 220px; }
+}
